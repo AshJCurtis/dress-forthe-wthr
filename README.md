@@ -2,7 +2,7 @@
 
 ![dress for the wthr](social-preview.png)
 
-An app that tells you what to wear. You photograph your clothes, and every morning it picks an outfit for the weather. Like it? Drag it out the door. Not feeling it? Back to the wardrobe you go. and we'll send you another outfit to try.
+An app that tells you what to wear. You photograph your clothes, and every morning it picks an outfit for the weather. Like it? Drag it out the door. Not feeling it? Back to the wardrobe you go, and we'll send you another outfit to try.
 
 **Try it:** https://ashjcurtis.github.io/dress-forthe-wthr/
 
