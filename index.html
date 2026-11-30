@@ -299,6 +299,8 @@ nav button[aria-current=true]{color:var(--ink);background:var(--raised)}
 .splash.out{transition:opacity 500ms var(--ease-out);opacity:0}
 .logo{margin:0;text-align:center;font:italic 400 clamp(48px,14vw,68px)/1 "Playfair Display",Georgia,serif;color:light-dark(#8a5a63,#e0b9bf)}
 .est{margin-top:16px;text-align:center;font-size:11px;line-height:16px;letter-spacing:.08em;color:light-dark(#8a6569,#a98a8d);animation:fade-in 700ms var(--ease-out) 320ms both}
+.splash.wait > div{visibility:hidden}
+.splash.wait .logo span,.splash.wait .est{animation:none}
 .logo span{display:block;animation:line-in 700ms var(--ease-out) both}
 .logo span:nth-child(2){animation-delay:100ms}.logo span:nth-child(3){animation-delay:180ms}
 @keyframes line-in{from{opacity:0;transform:translateY(10px)}}
@@ -1297,8 +1299,11 @@ function showStep(i) {
 const nextStep = () => showStep(stepAt + 1);
 $$('[data-next]').forEach(b => b.addEventListener('click', nextStep));
 function showLogo(then) {
-  const sp = $('#splash'); sp.hidden = false; sp.classList.remove('out');
-  setTimeout(() => { sp.classList.add('out'); setTimeout(() => { sp.hidden = true; then(); }, 500); }, still.matches ? 900 : 1600);
+  const sp = $('#splash'); sp.hidden = false; sp.classList.remove('out'); sp.classList.add('wait');
+  // wait for Playfair so the logo never flashes up in a fallback font (give up after 1.5s)
+  const font = document.fonts && document.fonts.load ? document.fonts.load('italic 400 68px "Playfair Display"') : Promise.resolve();
+  Promise.race([font, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { sp.classList.remove('wait'); run(); });
+  const run = () => setTimeout(() => { sp.classList.add('out'); setTimeout(() => { sp.hidden = true; then(); }, 500); }, still.matches ? 900 : 1600);
 }
 function startSetup() {
   $('#nav').hidden = true; $('#v-today').hidden = true;
