@@ -1,8 +1,24 @@
 # Dress for the Wthr
 
-An app that tells you what to wear. You photograph your clothes, and every morning it picks an outfit for the weather. Like it? Drag it out the door. Not feeling it? Drag it back to the wardrobe and you'll get another.
+An app that tells you what to wear. You photograph your clothes, and every morning it picks an outfit for the weather. Like it? Drag it out the door. Not feeling it? Back to the wardrobe you go. and we'll send you another outfit to try.
 
 **Try it:** https://ashjcurtis.github.io/dress-forthe-wthr/
+
+## Why I made it
+
+I'm forever trying to decide what to wear when I wake up, even when it's a casual work from home day. 
+
+And that's part of the problem. It's too easy to just stick on a pair of joggers and a hoodie. I have a nagging feeling that I should be wearing some of my nicer garms, as I feel better about myself and about life when I do.
+
+But the weather in the UK is a cruel mistress. And when I'm woken up at 6am by the boy, the weather at that time isn't necessarily what it's going to be when 11am hits. 
+
+So I've made this app to solve both of those issues. Hopefully you find it useful.
+
+Drop me a line with any feedback.
+
+## Note: AI
+
+The rest of this readme has been written by Claude. You might find it useful, but it's not in my voice.
 
 ## Put it on your phone
 
