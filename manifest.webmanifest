@@ -1,6 +1,6 @@
 {
-  "name": "Dress for the Wthr",
-  "short_name": "Wthr",
+  "name": "dress for the wthr",
+  "short_name": "wthr",
   "description": "Your own stylist. Photograph your clothes and get an outfit for today's temperature and humidity.",
   "start_url": "./",
   "scope": "./",

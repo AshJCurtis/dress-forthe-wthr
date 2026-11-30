@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dress for the Wthr</title>
-<meta name="description" content="Photograph your clothes and get an outfit for today's temperature and humidity">
+<title>dress for the wthr</title>
+<meta name="description" content="An app that tells you what to wear">
+<meta property="og:title" content="dress for the wthr">
+<meta property="og:description" content="An app that tells you what to wear">
+<meta property="og:image" content="https://ashjcurtis.github.io/dress-forthe-wthr/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:url" content="https://ashjcurtis.github.io/dress-forthe-wthr/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +20,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wthr">
+<meta name="apple-mobile-web-app-title" content="wthr">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
@@ -423,7 +431,7 @@ body:not(.today) .wxpop{display:none}
   <symbol id="i-ccheck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></symbol>
 </svg>
 <!-- first-time setup -->
-<div class="splash" id="splash" hidden role="img" aria-label="Dress for the Wthr"><div aria-hidden="true"><p class="logo"><span>Dress</span><span>Forthe</span><span>Wthr</span></p><p class="est">est. 2026</p></div></div>
+<div class="splash" id="splash" hidden role="img" aria-label="dress for the wthr"><div aria-hidden="true"><p class="logo"><span>dress</span><span>forthe</span><span>wthr</span></p><p class="est">est. 2026</p></div></div>
 <div class="onb" id="onb" hidden>
 
   <section class="ob-step" data-step="home" hidden>
@@ -433,7 +441,7 @@ body:not(.today) .wxpop{display:none}
     <ol class="ob-body ios-steps">
       <li><span class="num">1</span><svg class="ico"><use href="#i-share"/></svg><span>Tap the Share button at the bottom of Safari</span></li>
       <li><span class="num">2</span><svg class="ico"><use href="#i-plussq"/></svg><span>Choose Add to Home Screen</span></li>
-      <li><span class="num">3</span><img src="icons/icon-192.png" alt="" width="24" height="24" style="border-radius:6px"><span>Open Dress for the Wthr from your home screen</span></li>
+      <li><span class="num">3</span><img src="icons/icon-192.png" alt="" width="24" height="24" style="border-radius:6px"><span>Open dress for the wthr from your home screen</span></li>
     </ol>
     <div class="ob-actions">
       <button type="button" class="btn quiet" data-next>Carry on in Safari for now</button>
@@ -1269,7 +1277,7 @@ $('#restoreIn').addEventListener('change', async e => {
     S.items = d.items.map(clean).filter(i => i.photo);
     S.fits = Array.isArray(d.fits) ? d.fits : []; S.nopes = Array.isArray(d.nopes) ? d.nopes : []; S.scores = d.scores || {};
     await persist(); renderAll(); next(); toast(`Restored ${S.items.length} items`);
-  } catch(err) { toast('That file is not a Dress for the Wthr backup'); }
+  } catch(err) { toast('That file is not a dress for the wthr backup'); }
   e.target.value = '';
 });
 
@@ -1326,7 +1334,7 @@ $('#obCam').addEventListener('click', () => openCam('setup'));
 /* ---------- install prompt (Android) ---------- */
 let hidInstall = false; try { hidInstall = localStorage.getItem('dftw.hideInstall') === '1'; } catch(e) {}
 let deferred = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (standalone || hidInstall) return; $('#installText').textContent = 'Add Dress for the Wthr to your home screen'; $('#installBtn').hidden = false; $('#installBar').hidden = false; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (standalone || hidInstall) return; $('#installText').textContent = 'Add dress for the wthr to your home screen'; $('#installBtn').hidden = false; $('#installBar').hidden = false; });
 $('#installBtn').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBar').hidden = true; });
 $('#installX').addEventListener('click', () => { $('#installBar').hidden = true; try { localStorage.setItem('dftw.hideInstall', '1'); } catch(e) {} });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
