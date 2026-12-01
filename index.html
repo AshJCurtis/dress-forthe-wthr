@@ -417,13 +417,17 @@ body:not(.today) .wxpop{display:none}
 .switch{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2)}
 .switch input{width:20px;height:20px;accent-color:var(--accent)}
 /* tidy-up editor */
-.tidy{position:fixed;inset:0;z-index:20;background:#141415;color:#f2efe9;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.tidy{position:fixed;inset:0;z-index:60;background:#141415;color:#f2efe9;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .tidy[hidden]{display:none}
 .tidy-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
 .tidy-top .btn.quiet{color:#f2efe9;background:transparent}
 .tidy-stage{position:relative;overflow:hidden;touch-action:none;margin:0 16px;border-radius:16px;
   background:repeating-conic-gradient(#2a2a2c 0 25%,#202022 0 50%) 0 0/24px 24px}
 .tidy-stage canvas{position:absolute;transform-origin:0 0;touch-action:none}
+.tidy-stage #tidySel{pointer-events:none}
+.sel-bar{display:flex;justify-content:center;gap:12px;padding:12px 16px 0}
+.sel-bar[hidden]{display:none}
+.sel-bar .btn.quiet{color:#f2efe9;background:rgba(242,239,233,.08)}
 .tidy-hint{text-align:center;font-size:13px;line-height:18px;color:rgba(242,239,233,.72);padding:12px 24px 0}
 .tidy-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 16px}
 .tidy-bar .btn.quiet{color:#f2efe9;background:rgba(242,239,233,.08)}
@@ -613,10 +617,11 @@ body:not(.today) .wxpop{display:none}
 
 <div class="tidy" id="tidy" hidden role="dialog" aria-label="Tidy up the cut-out">
     <div class="tidy-top"><button type="button" class="btn quiet" id="tidyCancel">Cancel</button><b>Tidy up</b><button type="button" class="btn primary" id="tidyDone">Done</button></div>
-    <div class="tidy-stage" id="tidyStage"><canvas id="tidyCv"></canvas></div>
-    <p class="tidy-hint" id="tidyHint">Rub over anything that shouldn't be there. Pinch to zoom.</p>
+    <div class="tidy-stage" id="tidyStage"><canvas id="tidyCv"></canvas><canvas id="tidySel" aria-hidden="true"></canvas></div>
+    <p class="tidy-hint" id="tidyHint">Tap the bit you want to get rid of. Pinch to zoom.</p>
+    <div class="sel-bar" id="selBar" hidden><button type="button" class="btn quiet" id="selClear">Clear</button><button type="button" class="btn primary" id="selRemove">Remove selected</button></div>
     <div class="tidy-bar">
-      <div class="seg" role="group" aria-label="Brush"><button type="button" data-mode="erase" aria-pressed="true">Remove</button><button type="button" data-mode="keep" aria-pressed="false">Bring back</button></div>
+      <div class="seg" role="group" aria-label="Tool"><button type="button" data-mode="select" aria-pressed="true">Tap</button><button type="button" data-mode="erase" aria-pressed="false">Brush</button><button type="button" data-mode="keep" aria-pressed="false">Bring back</button></div>
       <button type="button" class="btn quiet" id="tidyUndo">Undo</button>
     </div>
   </div>
@@ -1453,24 +1458,83 @@ function tidyDraw() {
 function tidyPlace() {
   const st = $('#tidyStage'), cv = $('#tidyCv'), W = st.clientWidth, H = st.clientHeight;
   tidy.fit = Math.min(W / cv.width, H / cv.height);
-  cv.style.width = cv.width * tidy.fit + 'px'; cv.style.height = cv.height * tidy.fit + 'px';
-  cv.style.left = (W - cv.width * tidy.fit) / 2 + 'px'; cv.style.top = (H - cv.height * tidy.fit) / 2 + 'px';
-  cv.style.transform = `translate(${tidy.tx}px, ${tidy.ty}px) scale(${tidy.z})`;
+  for (const c of [cv, $('#tidySel')]) {
+    c.style.width = cv.width * tidy.fit + 'px'; c.style.height = cv.height * tidy.fit + 'px';
+    c.style.left = (W - cv.width * tidy.fit) / 2 + 'px'; c.style.top = (H - cv.height * tidy.fit) / 2 + 'px';
+    c.style.transform = `translate(${tidy.tx}px, ${tidy.ty}px) scale(${tidy.z})`;
+  }
 }
 function openTidy(src, mask, canBringBack, done) {
   const cv = $('#tidyCv'); cv.width = mask.width; cv.height = mask.height;
-  Object.assign(tidy, { src, mask, done, undo:[], z:1, tx:0, ty:0, start:mask.getContext('2d').getImageData(0, 0, mask.width, mask.height) });
-  $('#tidy [data-mode="keep"]').hidden = !canBringBack; $('#tidy [data-mode="erase"]').click();
+  const sc = $('#tidySel'); sc.width = mask.width; sc.height = mask.height;
+  Object.assign(tidy, { src, mask, done, undo:[], z:1, tx:0, ty:0, start:mask.getContext('2d').getImageData(0, 0, mask.width, mask.height),
+    pix:src.getContext('2d', { willReadFrequently:true }).getImageData(0, 0, src.width, src.height).data });
+  clearSel();
+  $('#tidy [data-mode="keep"]').hidden = !canBringBack; $('#tidy [data-mode="select"]').click();
   $('#tidy').hidden = false; tidyPlace(); tidyDraw();
 }
 $('#tidyOpen').addEventListener('click', () => { if (draft) openTidy(draft.touch ? draft.tuned : draft.orig, draft.mask, true, showDraft); });
-$('#tidyCancel').addEventListener('click', () => { tidy.mask.getContext('2d').putImageData(tidy.start, 0, 0); $('#tidy').hidden = true; });
-$('#tidyDone').addEventListener('click', () => { $('#tidy').hidden = true; tidy.done && tidy.done(); });
+$('#tidyCancel').addEventListener('click', () => { clearSel(); tidy.mask.getContext('2d').putImageData(tidy.start, 0, 0); $('#tidy').hidden = true; });
+$('#tidyDone').addEventListener('click', () => { clearSel(); $('#tidy').hidden = true; tidy.done && tidy.done(); });
 $('#tidyUndo').addEventListener('click', () => { const u = tidy.undo.pop(); if (u) { tidy.mask.getContext('2d').putImageData(u, 0, 0); tidyDraw(); } });
 $$('#tidy [data-mode]').forEach(b => b.addEventListener('click', () => {
   tidy.mode = b.dataset.mode; $$('#tidy [data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('#tidyHint').textContent = tidy.mode === 'erase' ? "Rub over anything that shouldn't be there. Pinch to zoom." : 'Rub over any part of the item that was cut off. Pinch to zoom.';
+  $('#tidyHint').textContent = tidy.mode === 'select' ? 'Tap the bit you want to get rid of. Tap more to add to it. Pinch to zoom.'
+    : tidy.mode === 'erase' ? "Rub over anything that shouldn't be there. Pinch to zoom." : 'Rub over any part of the item that was cut off. Pinch to zoom.';
+  if (tidy.mode !== 'select') clearSel();
 }));
+/* tap to select: picks the patch of similar colour you tapped, marked with marching ants */
+let sel = null, antsRaf = 0;
+function clearSel() {
+  sel = null; cancelAnimationFrame(antsRaf); antsRaf = 0;
+  const c = $('#tidySel'); c.getContext('2d').clearRect(0, 0, c.width, c.height); $('#selBar').hidden = true;
+}
+function selectAt(px, py) {
+  const W = tidy.mask.width, H = tidy.mask.height, x0 = Math.floor(px), y0 = Math.floor(py);
+  if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
+  const m = tidy.mask.getContext('2d').getImageData(0, 0, W, H).data, d = tidy.pix, i0 = (y0 * W + x0) * 4;
+  if (m[i0 + 3] < 100) return; // tapped empty space
+  if (!sel) sel = new Uint8Array(W * H);
+  const r0 = d[i0], g0 = d[i0+1], b0 = d[i0+2], tol = 42 * 42, seen = new Uint8Array(W * H), stack = [y0 * W + x0];
+  seen[y0 * W + x0] = 1;
+  while (stack.length) {
+    const p = stack.pop(), i = p * 4; sel[p] = 1;
+    const x = p % W, y = (p - x) / W;
+    for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1]) {
+      if (q < 0 || seen[q]) continue; seen[q] = 1;
+      const j = q * 4; if (m[j + 3] < 100) continue;
+      const dr = d[j] - r0, dg = d[j+1] - g0, db = d[j+2] - b0;
+      if (dr * dr * .3 + dg * dg * .59 + db * db * .11 < tol) stack.push(q);
+    }
+  }
+  // edge pixels, for the ants
+  sel.tint = null; sel.edge = [];
+  for (let p = 0; p < W * H; p++) if (sel[p]) { const x = p % W; if (x === 0 || x === W - 1 || p < W || p >= W * (H - 1) || !sel[p-1] || !sel[p+1] || !sel[p-W] || !sel[p+W]) sel.edge.push(p); }
+  $('#selBar').hidden = false;
+  if (!antsRaf) ants();
+}
+function ants(t = 0) {
+  const c = $('#tidySel'), x = c.getContext('2d'), W = c.width, H = c.height;
+  if (!sel) return;
+  x.clearRect(0, 0, W, H);
+  // a soft tint over the selection, then black and white dashes round the edge that crawl along
+  const off = Math.floor(t / 90) % 8, k = Math.max(1, Math.round(1.2 / (tidy.fit * tidy.z)));
+  if (!sel.tint) { sel.tint = mkCanvas(W, H); const tx = sel.tint.getContext('2d'), img = tx.createImageData(W, H), o = img.data;
+    for (let p = 0; p < W * H; p++) if (sel[p]) { o[p*4] = 231; o[p*4+1] = 179; o[p*4+2] = 189; o[p*4+3] = 70; } tx.putImageData(img, 0, 0); }
+  x.drawImage(sel.tint, 0, 0);
+  for (const p of sel.edge) { const px = p % W, py = (p - px) / W; x.fillStyle = ((px + py + off) & 7) < 4 ? '#000' : '#fff'; x.fillRect(px - (k >> 1), py - (k >> 1), k, k); }
+  antsRaf = still.matches ? 0 : requestAnimationFrame(ants);
+}
+$('#selClear').addEventListener('click', clearSel);
+$('#selRemove').addEventListener('click', () => {
+  if (!sel) return;
+  const W = tidy.mask.width, H = tidy.mask.height, mx = tidy.mask.getContext('2d'), img = mx.getImageData(0, 0, W, H), m = img.data;
+  tidy.undo.push(mx.getImageData(0, 0, W, H)); if (tidy.undo.length > 15) tidy.undo.shift();
+  // take the selection plus a one-pixel border, so no fringe is left behind
+  for (let p = 0; p < W * H; p++) if (sel[p]) { m[p*4+3] = 0; const x = p % W; if (x > 0) m[(p-1)*4+3] = Math.min(m[(p-1)*4+3], 90); if (x < W-1) m[(p+1)*4+3] = Math.min(m[(p+1)*4+3], 90); if (p >= W) m[(p-W)*4+3] = Math.min(m[(p-W)*4+3], 90); if (p < W*(H-1)) m[(p+W)*4+3] = Math.min(m[(p+W)*4+3], 90); }
+  mx.putImageData(img, 0, 0); clearSel(); tidyDraw();
+});
+
 addEventListener('resize', () => { if (!$('#tidy').hidden) tidyPlace(); });
 (() => {
   const st = $('#tidyStage'), pts = new Map(); let last = null, pinch = null, painting = false;
@@ -1483,8 +1547,11 @@ addEventListener('resize', () => { if (!$('#tidy').hidden) tidyPlace(); });
     m.beginPath(); m.moveTo(a.x, a.y); m.lineTo(b.x + .01, b.y); m.stroke(); m.restore();
     tidyDraw();
   };
+  let tap = null;
   st.addEventListener('pointerdown', e => {
-    st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    try { st.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (pts.size === 1 && tidy.mode === 'select') { tap = { x:e.clientX, y:e.clientY, tx:tidy.tx, ty:tidy.ty, moved:false }; return; }
+    if (pts.size === 2) tap = null;
     if (pts.size === 1) {
       const m = tidy.mask; tidy.undo.push(m.getContext('2d').getImageData(0, 0, m.width, m.height)); if (tidy.undo.length > 15) tidy.undo.shift();
       painting = true; last = toCanvas(e.clientX, e.clientY); paint(last, last);
@@ -1504,9 +1571,15 @@ addEventListener('resize', () => { if (!$('#tidy').hidden) tidyPlace(); });
       tidy.z = z; tidy.tx = mx - ox - (pinch.mx - ox - pinch.tx) * z / pinch.z; tidy.ty = my - oy - (pinch.my - oy - pinch.ty) * z / pinch.z;
       if (z === 1) tidy.tx = tidy.ty = 0;
       tidyPlace();
+    } else if (tap && pts.size === 1) {
+      const dx = e.clientX - tap.x, dy = e.clientY - tap.y; if (Math.hypot(dx, dy) > 8) tap.moved = true;
+      if (tap.moved && tidy.z > 1) { tidy.tx = tap.tx + dx; tidy.ty = tap.ty + dy; tidyPlace(); }
     } else if (painting) { const p = toCanvas(e.clientX, e.clientY); paint(last, p); last = p; }
   });
-  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) painting = false; };
+  const up = e => {
+    if (tap && e.type === 'pointerup' && !tap.moved && pts.size === 1) { const p = toCanvas(e.clientX, e.clientY); selectAt(p.x, p.y); }
+    if (pts.size <= 1) tap = null;
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) painting = false; };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
 })();
 $('#touchUp').addEventListener('change', e => { if (!draft) return; draft.touch = e.target.checked; showDraft(); });
