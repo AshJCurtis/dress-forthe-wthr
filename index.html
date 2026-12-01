@@ -582,7 +582,7 @@ body:not(.today) .wxpop{display:none}
       <div class="cutout"><img id="reviewImg" alt="Cut-out of your item"></div>
       <div class="review-tools">
         <label class="switch"><input type="checkbox" id="touchUp" checked> Touch up colours</label>
-        <button type="button" class="btn quiet" id="tidyOpen">Tidy up</button>
+        <span style="display:flex;gap:8px"><button type="button" class="btn quiet" id="rotDraft" aria-label="Rotate a quarter turn">Rotate</button><button type="button" class="btn quiet" id="tidyOpen">Tidy up</button></span>
       </div>
       <div class="row2"><button type="button" class="btn" id="retake">Retake</button><button type="button" class="btn primary" id="looksGood">Looks good</button></div>
     </div>
@@ -622,7 +622,7 @@ body:not(.today) .wxpop{display:none}
 
 <div class="edit-back" id="editBack" hidden>
   <form class="sheet" id="edit" novalidate aria-label="Edit item">
-    <div style="display:flex;gap:16px;align-items:center"><img id="eImg" alt="" style="width:64px;height:64px;object-fit:contain"><div><h2>Edit item</h2><p class="muted">Brand and material are optional</p></div></div>
+    <div style="display:flex;gap:16px;align-items:center"><img id="eImg" alt="" style="width:64px;height:64px;object-fit:contain"><div style="flex:1"><h2>Edit item</h2><p class="muted">Brand and material are optional</p></div><button type="button" class="btn quiet" id="eRot" aria-label="Rotate the photo a quarter turn">Rotate</button></div>
     <label class="field">Section</label>
     <div class="secs" id="eSecs" role="group" aria-label="Section"></div>
     <p class="err" id="eSecErr" hidden>Choose a section</p>
@@ -1410,6 +1410,11 @@ async function bulk(files) {
   if (ok) openEdit(S.pending[0].id, true);
 }
 
+// a quarter turn clockwise
+function turn(c) { const o = mkCanvas(c.height, c.width), x = o.getContext('2d'); x.translate(o.width, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0); c.width = c.height = 0; return o; }
+$('#rotDraft').addEventListener('click', () => { if (!draft) return; for (const k of ['mask', 'orig', 'tuned']) draft[k] = turn(draft[k]); showDraft(); });
+async function turnPhoto(url) { const img = new Image(); img.src = url; await img.decode(); const c = mkCanvas(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); const t = turn(c), u = encode(t); t.width = t.height = 0; return u; }
+
 /* ---------- tidy up: rub out what shouldn't be there, or bring back what was lost ---------- */
 const tidy = { mode:'erase', undo:[], start:null, z:1, tx:0, ty:0, fit:1 };
 function tidyDraw() {
@@ -1550,6 +1555,10 @@ $('#sections').addEventListener('keydown', e => { const t = e.target.closest('[d
 $('#eSecs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; editing.section = b.dataset.sec; $('#eSecErr').hidden = true; $$('#eSecs [data-sec]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('#eColour').addEventListener('change', e => { const c = COLOURS.find(x => x[0] === e.target.value); $('#eSwatch').style.background = c[1]; });
 $('#eCancel').addEventListener('click', closeEdit);
+$('#eRot').addEventListener('click', async () => {
+  if (!editing) return; const list = editing.pend ? S.pending : S.items, it = list.find(i => i.id === editing.id); if (!it) return;
+  it.photo = await turnPhoto(it.photo); $('#eImg').src = it.photo; persist(); renderWardrobe();
+});
 $('#editBack').addEventListener('click', e => { if (e.target === $('#editBack')) closeEdit(); });
 $('#edit').addEventListener('submit', e => {
   e.preventDefault();
