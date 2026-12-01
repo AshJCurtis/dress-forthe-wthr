@@ -409,6 +409,10 @@ body:not(.today) .wxpop{display:none}
 @keyframes sweep{from{transform:translateX(-40%)}to{transform:translateX(40%)}}
 .busy.sk > span{position:relative}
 @media (prefers-reduced-motion:reduce){.busy.sk::before{animation:none;opacity:0}}
+.pend-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:24px}
+.pend-h p{font-size:13px;color:var(--ink-2)}
+.tile.pend{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tile.pend b{color:var(--accent)}
 .review-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 16px}
 .switch{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2)}
 .switch input{width:20px;height:20px;accent-color:var(--accent)}
@@ -571,7 +575,7 @@ body:not(.today) .wxpop{display:none}
     <div class="cam-frame" aria-hidden="true"></div>
     <p class="cam-hint">Fit the whole item inside the frame</p>
     <div class="cam-none" id="camNone" hidden><p>The camera isn't available.<br>Choose a photo instead.</p></div>
-    <div class="busy sk" id="camBusy" hidden><span><span id="camBusyText" role="status">Got it. Cutting out your item</span><span class="note">You can put your phone down</span><span class="note" id="camBusyNote" hidden>The first time takes a little longer while we get set up</span></span></div>
+    <div class="busy sk" id="camBusy" hidden><span><span id="camBusyText" role="status">Got it. Cutting out your item</span><span class="note" id="camBusyCount" hidden></span><span class="note">You can put your phone down</span><span class="note" id="camBusyNote" hidden>The first time takes a little longer while we get set up</span></span></div>
     <div class="sheet" id="review" hidden>
       <h2>Does this look right?</h2>
       <p class="muted">Check the edges are clean and nothing else was kept.</p>
@@ -610,7 +614,7 @@ body:not(.today) .wxpop{display:none}
     </div>
   </div>
   <div class="cam-bar">
-    <label class="btn left file"><svg class="ico"><use href="#i-image"/></svg>Photos<input type="file" id="camFile" accept="image/*"></label>
+    <label class="btn left file"><svg class="ico"><use href="#i-image"/></svg>Photos<input type="file" id="camFile" accept="image/*" multiple></label>
     <button type="button" class="shutter" id="shutter" aria-label="Take photo"></button>
     <button type="button" class="btn right" id="camDone">Finish later</button>
   </div>
@@ -621,6 +625,7 @@ body:not(.today) .wxpop{display:none}
     <div style="display:flex;gap:16px;align-items:center"><img id="eImg" alt="" style="width:64px;height:64px;object-fit:contain"><div><h2>Edit item</h2><p class="muted">Brand and material are optional</p></div></div>
     <label class="field">Section</label>
     <div class="secs" id="eSecs" role="group" aria-label="Section"></div>
+    <p class="err" id="eSecErr" hidden>Choose a section</p>
     <div class="row2">
       <div><label class="field" for="eBrand">Brand</label><input type="text" id="eBrand" autocomplete="off"></div>
       <div><label class="field" for="eName">Item name</label><input type="text" id="eName" autocomplete="off"></div>
@@ -791,7 +796,7 @@ function nearestColour(r, g, b) {
 }
 
 /* ---------- state and storage: everything stays on this phone ---------- */
-const S = { items:[], fits:[], nopes:[], scores:{}, t:9, h:82, rain:20, wind:8, place:null, wxDay:null, unit:'C', onboarded:false, notify:'', current:null, view:'today' };
+const S = { items:[], pending:[], fits:[], nopes:[], scores:{}, t:9, h:82, rain:20, wind:8, place:null, wxDay:null, unit:'C', onboarded:false, notify:'', current:null, view:'today' };
 const KEY = 'dressForTheWthr.v1';
 const idb = (() => {
   let p = null;
@@ -807,7 +812,7 @@ const idb = (() => {
   }));
   return { get: k => run('readonly', s => s.get(k)), set: (k, v) => run('readwrite', s => s.put(v, k)) };
 })();
-const snapshot = () => ({ items:S.items, fits:S.fits, nopes:S.nopes.slice(-200), scores:S.scores, t:S.t, h:S.h, rain:S.rain, wind:S.wind, place:S.place, wxDay:S.wxDay, unit:S.unit, onboarded:S.onboarded, notify:S.notify, pushSub:S.pushSub || null, code:S.code ?? null, zoom:S.zoom || 1, wxPopShut:S.wxPopShut || null });
+const snapshot = () => ({ items:S.items, pending:S.pending, fits:S.fits, nopes:S.nopes.slice(-200), scores:S.scores, t:S.t, h:S.h, rain:S.rain, wind:S.wind, place:S.place, wxDay:S.wxDay, unit:S.unit, onboarded:S.onboarded, notify:S.notify, pushSub:S.pushSub || null, code:S.code ?? null, zoom:S.zoom || 1, wxPopShut:S.wxPopShut || null });
 let saving = Promise.resolve();
 function persist() {
   const data = snapshot();
@@ -823,6 +828,7 @@ async function load() {
   if (!d) { try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e) {} }
   if (d) Object.assign(S, d);
   S.items = S.items.map(i => derive(i.section ? i : { ...i, section: OLD_TYPE[i.type] || 'tops' }));
+  if (!Array.isArray(S.pending)) S.pending = [];
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e) {}
 }
 
@@ -1282,7 +1288,8 @@ $('#shutter').addEventListener('click', () => {
   c.getContext('2d').drawImage(v, 0, 0); process(c);
 });
 $('#camFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const files = [...e.target.files]; e.target.value = ''; if (files.length > 1) return bulk(files);
+  const f = files[0]; if (!f) return;
   try { const bmp = await createImageBitmap(f); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); process(c); }
   catch(err) { toast('That photo could not be opened'); }
 });
@@ -1363,6 +1370,44 @@ async function process(photo) {
   draft = { ...pair, touch:$('#touchUp').checked };
   draft.tuned = touchUp(draft.orig, draft.mask);
   showDraft(); $('#review').hidden = false;
+}
+
+/* ---------- bulk upload: cut them all out now, add the details after ---------- */
+async function bulk(files) {
+  files = files.slice(0, 40);
+  const busyText = $('#camBusyText'), count = $('#camBusyCount');
+  $('#camBusy').hidden = false; $('#camBusyNote').hidden = !!localStorage.getItem('dftw.mlReady'); count.hidden = false;
+  let ok = 0, bad = 0;
+  for (let n = 0; n < files.length; n++) {
+    busyText.textContent = `Cutting out ${n + 1} of ${files.length}`;
+    count.textContent = ok ? `${ok} ready so far` : 'You can put your phone down';
+    let photo = null;
+    try {
+      const bmp = await createImageBitmap(files[n]);
+      const r = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+      photo = mkCanvas(Math.round(bmp.width * r), Math.round(bmp.height * r)); photo.getContext('2d').drawImage(bmp, 0, 0, photo.width, photo.height); bmp.close && bmp.close();
+      freeze(photo);
+      let cut = null;
+      try { cut = await mlCutout(photo); if (cut) try { localStorage.setItem('dftw.mlReady', '1'); } catch(_) {} } catch(_) { cut = null; }
+      if (!cut) cut = keyCutout(photo);
+      const pair = cut && cropPair(cut, photo); if (cut) cut.width = cut.height = 0;
+      if (!pair) { bad++; continue; }
+      const tuned = touchUp(pair.orig, pair.mask), c = mkCanvas(pair.mask.width, pair.mask.height), x = c.getContext('2d');
+      x.drawImage(tuned, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(pair.mask, 0, 0);
+      const fin = trimAndShrink(c);
+      for (const k of [tuned, c, pair.orig, pair.mask]) k.width = k.height = 0;
+      if (!fin) { bad++; continue; }
+      const col = averageColour(fin);
+      S.pending.push({ id:'pend-' + uid(), photo:encode(fin), colour:col[0], colourHex:col[1], added:Date.now() });
+      ok++; persist();
+    } catch(_) { bad++; }
+    finally { if (photo) photo.width = photo.height = 0; }
+  }
+  $('#camBusy').hidden = true; count.hidden = true; busyText.textContent = 'Got it. Cutting out your item'; unfreeze();
+  closeCam(); if (camFrom === 'setup') finishSetup();
+  go('wardrobe'); renderWardrobe();
+  toast(ok ? `${ok} ${ok === 1 ? 'photo' : 'photos'} cut out${bad ? `, ${bad} didn't work` : ''}. Tap each one to add its details` : "None of those photos worked. Try plainer backgrounds");
+  if (ok) openEdit(S.pending[0].id, true);
 }
 
 /* ---------- tidy up: rub out what shouldn't be there, or bring back what was lost ---------- */
@@ -1476,33 +1521,50 @@ $$('[data-addclothes]').forEach(b => b.addEventListener('click', () => openCam('
 function renderWardrobe() {
   const n = S.items.length;
   $('#wdCount').textContent = n ? `${n} ${n === 1 ? 'item' : 'items'}` : 'No clothes yet. Tap Add to photograph your first item.';
-  $('#sections').innerHTML = SECTIONS.map(([id, label]) => {
+  const pend = S.pending.length ? `<div class="pend-h"><h2>Add details</h2><p>${S.pending.length} to do</p></div><div class="grid sec-grid">` +
+    S.pending.map(i => `<div class="tile pend" role="button" tabindex="0" data-pend="${esc(i.id)}" aria-label="Add details"><img src="${esc(i.photo)}" alt=""><b>Add details</b><small><span class="sw" style="background:${esc(i.colourHex || '#999')}"></span>${esc(i.colour || '')}</small></div>`).join('') + '</div>' : '';
+  $('#sections').innerHTML = pend + SECTIONS.map(([id, label]) => {
     const list = S.items.filter(i => i.section === id); if (!list.length) return '';
     return `<div class="sec-h"><h2>${label}</h2><span class="muted">${list.length}</span></div><div class="grid sec-grid">` + list.map(i =>
       `<div class="tile" role="button" tabindex="0" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.name)}"><img src="${esc(i.photo)}" alt=""><b>${esc(i.name)}</b><small><span class="sw" style="background:${esc(i.colourHex || '#999')}"></span>${esc([i.colour, i.brand, i.material].filter(Boolean).join(' · '))}</small></div>`).join('') + '</div>';
   }).join('');
 }
 let editing = null;
-function openEdit(id) {
-  const it = S.items.find(i => i.id === id); if (!it) return;
-  editing = { id, section:it.section, delArmed:false };
+function openEdit(id, pend = false) {
+  const it = (pend ? S.pending : S.items).find(i => i.id === id); if (!it) return;
+  editing = { id, pend, section:it.section || '', delArmed:false };
+  $('#edit h2').textContent = pend ? 'Tell us about it' : 'Edit item';
+  $('#edit button[type=submit]').textContent = pend ? (S.pending.length > 1 ? 'Save and next' : 'Save to wardrobe') : 'Save changes';
+  $('#eSecErr').hidden = true;
   $('#eImg').src = it.photo; $('#eBrand').value = it.brand || ''; $('#eName').value = it.name || ''; $('#eMaterial').value = it.material || '';
   $('#eSecs').innerHTML = SECTIONS.map(([sid, label]) => `<button type="button" data-sec="${sid}" aria-pressed="${sid === it.section}">${label}</button>`).join('');
   $('#eColour').innerHTML = COLOURS.map(([n]) => `<option${n === it.colour ? ' selected' : ''}>${n}</option>`).join('');
   $('#eSwatch').style.background = it.colourHex || '#999';
   $('#eNameErr').hidden = true; $('#eDelete').textContent = 'Delete item';
-  $('#editBack').hidden = false;
+  $('#editBack').hidden = false; $('#edit').scrollTop = 0;
 }
 const closeEdit = () => { $('#editBack').hidden = true; editing = null; };
-$('#sections').addEventListener('click', e => { const t = e.target.closest('[data-edit]'); if (t) openEdit(t.dataset.edit); });
-$('#sections').addEventListener('keydown', e => { const t = e.target.closest('[data-edit]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openEdit(t.dataset.edit); } });
-$('#eSecs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; editing.section = b.dataset.sec; $$('#eSecs [data-sec]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+const tileOpen = t => t.dataset.pend ? openEdit(t.dataset.pend, true) : openEdit(t.dataset.edit);
+$('#sections').addEventListener('click', e => { const t = e.target.closest('[data-edit],[data-pend]'); if (t) tileOpen(t); });
+$('#sections').addEventListener('keydown', e => { const t = e.target.closest('[data-edit],[data-pend]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tileOpen(t); } });
+$('#eSecs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; editing.section = b.dataset.sec; $('#eSecErr').hidden = true; $$('#eSecs [data-sec]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('#eColour').addEventListener('change', e => { const c = COLOURS.find(x => x[0] === e.target.value); $('#eSwatch').style.background = c[1]; });
 $('#eCancel').addEventListener('click', closeEdit);
 $('#editBack').addEventListener('click', e => { if (e.target === $('#editBack')) closeEdit(); });
 $('#edit').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#eName').value.trim(); $('#eNameErr').hidden = !!name; if (!name) return;
+  const name = $('#eName').value.trim(); $('#eNameErr').hidden = !!name; $('#eSecErr').hidden = !!editing.section;
+  if (!name || !editing.section) return;
+  if (editing.pend) {
+    const k = S.pending.findIndex(i => i.id === editing.id); if (k < 0) return closeEdit();
+    const p = S.pending[k], colour = COLOURS.find(x => x[0] === $('#eColour').value) || [p.colour, p.colourHex];
+    const wasReady = ready();
+    S.items.push(derive({ id:'item-' + uid(), section:editing.section, brand:$('#eBrand').value.trim().slice(0, 60), name:name.slice(0, 60), colour:colour[0], colourHex:colour[1], material:$('#eMaterial').value.trim().slice(0, 40), photo:p.photo, added:Date.now() }));
+    S.pending.splice(k, 1); persist(); renderWardrobe(); renderNeeds();
+    if (S.pending.length) { openEdit(S.pending[0].id, true); toast(`Saved. ${S.pending.length} to go`); }
+    else { closeEdit(); toast(!wasReady && ready() ? 'Your wardrobe is ready. Go to Today to get dressed' : 'All done'); next(); }
+    return;
+  }
   const k = S.items.findIndex(i => i.id === editing.id); if (k < 0) return closeEdit();
   const colour = COLOURS.find(x => x[0] === $('#eColour').value) || [S.items[k].colour, S.items[k].colourHex];
   S.items[k] = derive({ ...S.items[k], section:editing.section, brand:$('#eBrand').value.trim().slice(0, 60), name:name.slice(0, 60), colour:colour[0], colourHex:colour[1], material:$('#eMaterial').value.trim().slice(0, 40) });
@@ -1511,7 +1573,8 @@ $('#edit').addEventListener('submit', e => {
 $('#eDelete').addEventListener('click', () => {
   // two taps, so a slip of the thumb doesn't lose anything
   if (!editing.delArmed) { editing.delArmed = true; $('#eDelete').textContent = 'Tap again to delete'; return; }
-  S.items = S.items.filter(i => i.id !== editing.id); persist(); closeEdit(); renderWardrobe(); next(); toast('Deleted');
+  if (editing.pend) S.pending = S.pending.filter(i => i.id !== editing.id); else S.items = S.items.filter(i => i.id !== editing.id);
+  persist(); closeEdit(); renderWardrobe(); next(); toast('Deleted');
 });
 function renderFits() {
   const el = $('#fits');
@@ -1546,7 +1609,7 @@ $('#restoreIn').addEventListener('change', async e => {
     const clean = i => derive({ id:String(i.id), section:SEC[i.section] ? i.section : (OLD_TYPE[i.type] || 'tops'), brand:String(i.brand || '').slice(0, 60), name:String(i.name || 'Untitled').slice(0, 60),
       colour:String(i.colour || '').slice(0, 20), colourHex:/^#[0-9a-f]{6}$/i.test(i.colourHex) ? i.colourHex : '', material:String(i.material || '').slice(0, 40),
       photo:/^data:image\/(png|webp|jpeg|svg\+xml)/.test(i.photo) ? i.photo : '', added:+i.added || Date.now() });
-    S.items = d.items.map(clean).filter(i => i.photo);
+    S.items = d.items.map(clean).filter(i => i.photo); S.pending = Array.isArray(d.pending) ? d.pending.filter(i => i && typeof i.photo === 'string' && i.photo.startsWith('data:image/')) : [];
     S.fits = Array.isArray(d.fits) ? d.fits : []; S.nopes = Array.isArray(d.nopes) ? d.nopes : []; S.scores = d.scores || {};
     await persist(); renderAll(); next(); toast(`Restored ${S.items.length} items`);
   } catch(err) { toast('That file is not a dress for the wthr backup'); }
