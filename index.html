@@ -604,7 +604,14 @@ body:not(.today) .wxpop{display:none}
       <button type="submit" class="btn primary" style="width:100%;margin-top:24px">Save to wardrobe</button>
     </form>
   </div>
-  <div class="tidy" id="tidy" hidden role="dialog" aria-label="Tidy up the cut-out">
+  <div class="cam-bar">
+    <label class="btn left file"><svg class="ico"><use href="#i-image"/></svg>Photos<input type="file" id="camFile" accept="image/*" multiple></label>
+    <button type="button" class="shutter" id="shutter" aria-label="Take photo"></button>
+    <button type="button" class="btn right" id="camDone">Finish later</button>
+  </div>
+</div>
+
+<div class="tidy" id="tidy" hidden role="dialog" aria-label="Tidy up the cut-out">
     <div class="tidy-top"><button type="button" class="btn quiet" id="tidyCancel">Cancel</button><b>Tidy up</b><button type="button" class="btn primary" id="tidyDone">Done</button></div>
     <div class="tidy-stage" id="tidyStage"><canvas id="tidyCv"></canvas></div>
     <p class="tidy-hint" id="tidyHint">Rub over anything that shouldn't be there. Pinch to zoom.</p>
@@ -613,16 +620,9 @@ body:not(.today) .wxpop{display:none}
       <button type="button" class="btn quiet" id="tidyUndo">Undo</button>
     </div>
   </div>
-  <div class="cam-bar">
-    <label class="btn left file"><svg class="ico"><use href="#i-image"/></svg>Photos<input type="file" id="camFile" accept="image/*" multiple></label>
-    <button type="button" class="shutter" id="shutter" aria-label="Take photo"></button>
-    <button type="button" class="btn right" id="camDone">Finish later</button>
-  </div>
-</div>
-
 <div class="edit-back" id="editBack" hidden>
   <form class="sheet" id="edit" novalidate aria-label="Edit item">
-    <div style="display:flex;gap:16px;align-items:center"><img id="eImg" alt="" style="width:64px;height:64px;object-fit:contain"><div style="flex:1"><h2>Edit item</h2><p class="muted">Brand and material are optional</p></div><button type="button" class="btn quiet" id="eRot" aria-label="Rotate the photo a quarter turn">Rotate</button></div>
+    <div style="display:flex;gap:16px;align-items:center"><img id="eImg" alt="" style="width:64px;height:64px;object-fit:contain"><div style="flex:1"><h2>Edit item</h2><p class="muted">Brand and material are optional</p></div><span style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn quiet" id="eRot" aria-label="Rotate the photo a quarter turn">Rotate</button><button type="button" class="btn quiet" id="eTidy">Tidy up</button></span></div>
     <label class="field">Section</label>
     <div class="secs" id="eSecs" role="group" aria-label="Section"></div>
     <p class="err" id="eSecErr" hidden>Choose a section</p>
@@ -1392,13 +1392,14 @@ async function bulk(files) {
       if (!cut) cut = keyCutout(photo);
       const pair = cut && cropPair(cut, photo); if (cut) cut.width = cut.height = 0;
       if (!pair) { bad++; continue; }
-      const tuned = touchUp(pair.orig, pair.mask), c = mkCanvas(pair.mask.width, pair.mask.height), x = c.getContext('2d');
-      x.drawImage(tuned, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(pair.mask, 0, 0);
-      const fin = trimAndShrink(c);
-      for (const k of [tuned, c, pair.orig, pair.mask]) k.width = k.height = 0;
-      if (!fin) { bad++; continue; }
-      const col = averageColour(fin);
-      S.pending.push({ id:'pend-' + uid(), photo:encode(fin), colour:col[0], colourHex:col[1], added:Date.now() });
+      const tuned = touchUp(pair.orig, pair.mask), sc = Math.min(1, 640 / Math.max(tuned.width, tuned.height));
+      const W = Math.round(tuned.width * sc), H = Math.round(tuned.height * sc), src = mkCanvas(W, H), c = mkCanvas(W, H), x = c.getContext('2d');
+      src.getContext('2d').drawImage(tuned, 0, 0, W, H);
+      x.drawImage(src, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(pair.mask, 0, 0, W, H);
+      const col = averageColour(c);
+      // the cropped photo stays only until you save the details, so Tidy up can bring bits back
+      S.pending.push({ id:'pend-' + uid(), photo:encode(c), src:src.toDataURL('image/jpeg', .8), colour:col[0], colourHex:col[1], added:Date.now() });
+      for (const k of [tuned, c, src, pair.orig, pair.mask]) k.width = k.height = 0;
       ok++; persist();
     } catch(_) { bad++; }
     finally { if (photo) photo.width = photo.height = 0; }
@@ -1421,8 +1422,9 @@ function tidyDraw() {
   const cv = $('#tidyCv'), x = cv.getContext('2d');
   x.clearRect(0, 0, cv.width, cv.height);
   // the lost parts show faintly, so you can see what Bring back will restore
-  x.globalAlpha = .28; x.drawImage(draft.touch ? draft.tuned : draft.orig, 0, 0); x.globalAlpha = 1;
-  x.drawImage(composeDraft(), 0, 0);
+  x.globalAlpha = .28; x.drawImage(tidy.src, 0, 0); x.globalAlpha = 1;
+  const c = mkCanvas(cv.width, cv.height), y = c.getContext('2d'); y.drawImage(tidy.src, 0, 0); y.globalCompositeOperation = 'destination-in'; y.drawImage(tidy.mask, 0, 0);
+  x.drawImage(c, 0, 0); c.width = c.height = 0;
 }
 function tidyPlace() {
   const st = $('#tidyStage'), cv = $('#tidyCv'), W = st.clientWidth, H = st.clientHeight;
@@ -1431,16 +1433,16 @@ function tidyPlace() {
   cv.style.left = (W - cv.width * tidy.fit) / 2 + 'px'; cv.style.top = (H - cv.height * tidy.fit) / 2 + 'px';
   cv.style.transform = `translate(${tidy.tx}px, ${tidy.ty}px) scale(${tidy.z})`;
 }
-$('#tidyOpen').addEventListener('click', () => {
-  if (!draft) return;
-  const cv = $('#tidyCv'); cv.width = draft.mask.width; cv.height = draft.mask.height;
-  tidy.undo = []; tidy.z = 1; tidy.tx = tidy.ty = 0;
-  tidy.start = draft.mask.getContext('2d').getImageData(0, 0, cv.width, cv.height);
+function openTidy(src, mask, canBringBack, done) {
+  const cv = $('#tidyCv'); cv.width = mask.width; cv.height = mask.height;
+  Object.assign(tidy, { src, mask, done, undo:[], z:1, tx:0, ty:0, start:mask.getContext('2d').getImageData(0, 0, mask.width, mask.height) });
+  $('#tidy [data-mode="keep"]').hidden = !canBringBack; $('#tidy [data-mode="erase"]').click();
   $('#tidy').hidden = false; tidyPlace(); tidyDraw();
-});
-$('#tidyCancel').addEventListener('click', () => { draft.mask.getContext('2d').putImageData(tidy.start, 0, 0); $('#tidy').hidden = true; });
-$('#tidyDone').addEventListener('click', () => { $('#tidy').hidden = true; showDraft(); });
-$('#tidyUndo').addEventListener('click', () => { const u = tidy.undo.pop(); if (u) { draft.mask.getContext('2d').putImageData(u, 0, 0); tidyDraw(); } });
+}
+$('#tidyOpen').addEventListener('click', () => { if (draft) openTidy(draft.touch ? draft.tuned : draft.orig, draft.mask, true, showDraft); });
+$('#tidyCancel').addEventListener('click', () => { tidy.mask.getContext('2d').putImageData(tidy.start, 0, 0); $('#tidy').hidden = true; });
+$('#tidyDone').addEventListener('click', () => { $('#tidy').hidden = true; tidy.done && tidy.done(); });
+$('#tidyUndo').addEventListener('click', () => { const u = tidy.undo.pop(); if (u) { tidy.mask.getContext('2d').putImageData(u, 0, 0); tidyDraw(); } });
 $$('#tidy [data-mode]').forEach(b => b.addEventListener('click', () => {
   tidy.mode = b.dataset.mode; $$('#tidy [data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
   $('#tidyHint').textContent = tidy.mode === 'erase' ? "Rub over anything that shouldn't be there. Pinch to zoom." : 'Rub over any part of the item that was cut off. Pinch to zoom.';
@@ -1450,7 +1452,7 @@ addEventListener('resize', () => { if (!$('#tidy').hidden) tidyPlace(); });
   const st = $('#tidyStage'), pts = new Map(); let last = null, pinch = null, painting = false;
   const toCanvas = (cx, cy) => { const r = $('#tidyCv').getBoundingClientRect(), cv = $('#tidyCv'); return { x:(cx - r.left) * cv.width / r.width, y:(cy - r.top) * cv.height / r.height }; };
   const paint = (a, b) => {
-    const m = draft.mask.getContext('2d'), rad = 20 / (tidy.fit * tidy.z);
+    const m = tidy.mask.getContext('2d'), rad = 20 / (tidy.fit * tidy.z);
     m.save(); m.lineCap = m.lineJoin = 'round'; m.lineWidth = rad * 2;
     m.globalCompositeOperation = tidy.mode === 'erase' ? 'destination-out' : 'source-over';
     m.strokeStyle = m.fillStyle = '#000';
@@ -1460,11 +1462,11 @@ addEventListener('resize', () => { if (!$('#tidy').hidden) tidyPlace(); });
   st.addEventListener('pointerdown', e => {
     st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
     if (pts.size === 1) {
-      const m = draft.mask; tidy.undo.push(m.getContext('2d').getImageData(0, 0, m.width, m.height)); if (tidy.undo.length > 15) tidy.undo.shift();
+      const m = tidy.mask; tidy.undo.push(m.getContext('2d').getImageData(0, 0, m.width, m.height)); if (tidy.undo.length > 15) tidy.undo.shift();
       painting = true; last = toCanvas(e.clientX, e.clientY); paint(last, last);
     } else if (pts.size === 2) {
       // a second finger means zoom: take back the dab the first finger made
-      if (painting) { const u = tidy.undo.pop(); if (u) draft.mask.getContext('2d').putImageData(u, 0, 0); tidyDraw(); painting = false; }
+      if (painting) { const u = tidy.undo.pop(); if (u) tidy.mask.getContext('2d').putImageData(u, 0, 0); tidyDraw(); painting = false; }
       const [a, b] = [...pts.values()], r = st.getBoundingClientRect();
       pinch = { d:Math.hypot(a.x - b.x, a.y - b.y) || 1, mx:(a.x + b.x) / 2 - r.left, my:(a.y + b.y) / 2 - r.top, z:tidy.z, tx:tidy.tx, ty:tidy.ty };
     }
@@ -1555,12 +1557,28 @@ $('#sections').addEventListener('keydown', e => { const t = e.target.closest('[d
 $('#eSecs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; editing.section = b.dataset.sec; $('#eSecErr').hidden = true; $$('#eSecs [data-sec]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('#eColour').addEventListener('change', e => { const c = COLOURS.find(x => x[0] === e.target.value); $('#eSwatch').style.background = c[1]; });
 $('#eCancel').addEventListener('click', closeEdit);
+const loadCanvas = async url => { const img = new Image(); img.src = url; await img.decode(); const c = mkCanvas(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); return c; };
+async function trimPhoto(url) { const c = await loadCanvas(url), t = trimAndShrink(c); const u = t ? encode(t) : url; c.width = c.height = 0; return u; }
+$('#eTidy').addEventListener('click', async () => {
+  if (!editing) return; const list = editing.pend ? S.pending : S.items, it = list.find(i => i.id === editing.id); if (!it) return;
+  const mask = await loadCanvas(it.photo), src = it.src ? await loadCanvas(it.src) : await loadCanvas(it.photo);
+  if (src.width !== mask.width || src.height !== mask.height) { const s2 = mkCanvas(mask.width, mask.height); s2.getContext('2d').drawImage(src, 0, 0, mask.width, mask.height); src.width = 0; return openTidy(s2, mask, !!it.src, () => tidySave(it, s2, mask)); }
+  openTidy(src, mask, !!it.src, () => tidySave(it, src, mask));
+});
+function tidySave(it, src, mask) {
+  const c = mkCanvas(mask.width, mask.height), x = c.getContext('2d');
+  x.drawImage(src, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0);
+  // saved items are trimmed straight away; ones still waiting for details keep their size so the photo and source stay lined up
+  const out = it.src ? c : (trimAndShrink(c) || c);
+  it.photo = encode(out); $('#eImg').src = it.photo; persist(); renderWardrobe(); next();
+}
 $('#eRot').addEventListener('click', async () => {
   if (!editing) return; const list = editing.pend ? S.pending : S.items, it = list.find(i => i.id === editing.id); if (!it) return;
-  it.photo = await turnPhoto(it.photo); $('#eImg').src = it.photo; persist(); renderWardrobe();
+  it.photo = await turnPhoto(it.photo); if (it.src) { const c = await loadCanvas(it.src), t = turn(c); it.src = t.toDataURL('image/jpeg', .8); t.width = 0; }
+  $('#eImg').src = it.photo; persist(); renderWardrobe();
 });
 $('#editBack').addEventListener('click', e => { if (e.target === $('#editBack')) closeEdit(); });
-$('#edit').addEventListener('submit', e => {
+$('#edit').addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#eName').value.trim(); $('#eNameErr').hidden = !!name; $('#eSecErr').hidden = !!editing.section;
   if (!name || !editing.section) return;
@@ -1568,7 +1586,8 @@ $('#edit').addEventListener('submit', e => {
     const k = S.pending.findIndex(i => i.id === editing.id); if (k < 0) return closeEdit();
     const p = S.pending[k], colour = COLOURS.find(x => x[0] === $('#eColour').value) || [p.colour, p.colourHex];
     const wasReady = ready();
-    S.items.push(derive({ id:'item-' + uid(), section:editing.section, brand:$('#eBrand').value.trim().slice(0, 60), name:name.slice(0, 60), colour:colour[0], colourHex:colour[1], material:$('#eMaterial').value.trim().slice(0, 40), photo:p.photo, added:Date.now() }));
+    const photo = await trimPhoto(p.photo);
+    S.items.push(derive({ id:'item-' + uid(), section:editing.section, brand:$('#eBrand').value.trim().slice(0, 60), name:name.slice(0, 60), colour:colour[0], colourHex:colour[1], material:$('#eMaterial').value.trim().slice(0, 40), photo, added:Date.now() }));
     S.pending.splice(k, 1); persist(); renderWardrobe(); renderNeeds();
     if (S.pending.length) { openEdit(S.pending[0].id, true); toast(`Saved. ${S.pending.length} to go`); }
     else { closeEdit(); toast(!wasReady && ready() ? 'Your wardrobe is ready. Go to Today to get dressed' : 'All done'); next(); }
