@@ -171,10 +171,10 @@ body.today{background:var(--page,var(--bg))}
 body.today nav{background:color-mix(in srgb,var(--page,var(--bg)) 92%,transparent)}
 body.today .wx,body.today details.edit{border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .stage-wrap .stage{margin-top:0}
-.target{position:absolute;top:50%;transform:translateY(-50%);width:64px;min-height:88px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border:0;background:transparent;color:var(--ink-2);cursor:pointer;font:inherit;z-index:4;
+.target{position:absolute;left:8px;transform-origin:0 50%;min-height:56px;display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border:0;background:transparent;color:var(--ink-2);cursor:pointer;font:inherit;z-index:4;
   transition:transform 200ms var(--ease-out),color 200ms var(--ease-out)}
-.target.no{left:8px}.target.yes{right:8px}
-.target svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.target.no{top:0}.target.yes{bottom:0}
+.target svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .target .inside{fill:currentColor;opacity:.22;stroke:none}
 .target .door{fill:var(--page,var(--bg));transform-box:fill-box;transition:transform 280ms var(--ease-out)}
 .target .door.l{transform-origin:0 50%}.target .door.r{transform-origin:100% 50%}
@@ -184,9 +184,9 @@ body.today .wx,body.today details.edit{border-color:color-mix(in srgb,var(--ink)
 .target.yes.over .glow,.target.yes.lit .glow{opacity:.8}
 .target.yes.over .lamp,.target.yes.lit .lamp{fill:#f5c451}
 .target .arr{font-size:16px;line-height:16px;color:var(--ink-3)}
-.target .lbl{font-size:12px;line-height:16px;text-align:center;max-width:64px}
-.target:active{transform:translateY(-50%) scale(.95)}
-.target.over{color:var(--accent);transform:translateY(-50%) scale(1.2)}
+.target .lbl{font-size:13px;line-height:16px;white-space:nowrap}
+.target:active{transform:scale(.95)}
+.target.over{color:var(--accent);transform:scale(1.15)}
 .target.over .arr{color:var(--accent)}
 .stage .card{touch-action:none}
 .card.held{z-index:3}
@@ -225,7 +225,7 @@ body.today .wrap{position:relative;z-index:1}
 #v-today > .topline,#v-today .wx,#v-today .hint,#card .why,#card .worn,#card .tag{display:none}
 #v-today > h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #v-today .stage-wrap{margin-top:0;height:calc(100svh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;align-items:center}
-#v-today .stage{width:100%;height:min(100%,560px);margin-top:0}
+#v-today .stage{width:100%;height:min(calc(100% - 136px),540px);margin-top:0}
 #v-today .card{padding:8px 0}
 
 .sendoff{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;text-align:center}
@@ -440,7 +440,7 @@ body:not(.today) .wxpop{display:none}
 .body img{scale:var(--s,1)}
 .body .p-shoes{transform-origin:50% 100%}
 .body img.sel{filter:drop-shadow(0 0 1px var(--accent)) drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 60%,transparent))}
-.body img{transition:scale 200ms var(--ease-out),filter 200ms var(--ease-out)}
+.body img{transition:filter 200ms var(--ease-out)}
 @keyframes pop-in{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes pop-out{to{opacity:0;transform:translateY(6px) scale(.97)}}
 @media (prefers-reduced-motion:reduce){.wxpop{animation-name:fade-in}.wxpop.out{animation:none}}
@@ -539,7 +539,7 @@ body:not(.today) .wxpop{display:none}
     <div class="ob-body frames">
       <div class="frame"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="20" width="84" height="62" rx="12" fill="var(--raised)"/><path d="M34 20l6-8h16l6 8" fill="var(--raised)"/><circle cx="48" cy="51" r="18" fill="var(--card)"/><path d="M41 44l4-2q3 3 6 0l4 2 4 6-4 2v11h-14v-11l-4-2z" fill="var(--accent)"/></svg><div><b>Photograph your clothes</b><span>Each one is cut out and saved to your wardrobe.</span></div></div>
       <div class="frame"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="66" cy="28" r="12" fill="#f5b83d"/><path d="M22 50a14 14 0 0 1 27-5 11 11 0 1 1 3 21H26a10 10 0 0 1-4-16z" fill="var(--raised)"/><path d="M30 74l3-12h30l3 12" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg><div><b>We'll pick an outfit for the weather</b><span>We look at the temperature, humidity, rain and wind.</span></div></div>
-      <div class="frame"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="26" y="14" width="44" height="64" rx="8" fill="var(--raised)" transform="rotate(8 48 46)"/><path d="M12 48h12m-5-5 5 5-5 5" fill="none" stroke="var(--skip)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 18 48)"/><path d="M72 48h12m-5-5 5 5-5 5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Drag to choose</b><span>Drag it out the door to wear it. Drag it back to the wardrobe to see another. We learn what you like.</span></div></div>
+      <div class="frame"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="30" y="20" width="36" height="56" rx="8" fill="var(--raised)"/><path d="M48 4v10m-5-5 5-5 5 5" fill="none" stroke="var(--skip)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 82v10m-5-5 5 5 5-5" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Drag to choose</b><span>Drag it down to Let's go! to wear it. Drag it up to the wardrobe to see another. We learn what you like.</span></div></div>
     </div>
     <div class="ob-actions"><button type="button" class="btn primary" data-next>Next</button></div>
   </section>
@@ -666,13 +666,13 @@ body:not(.today) .wxpop{display:none}
     <div class="stage-wrap">
       <div class="stage" id="stage"></div>
       <div class="sendoff" id="sendoff" aria-live="polite"><p id="sendoffText">Have a lovely day</p><small>Saved to Liked</small></div>
-      <button class="target no" id="bNo" type="button" aria-label="Back to the wardrobe"><span class="arr">←</span><svg viewBox="0 0 40 40" aria-hidden="true"><path class="inside" d="M9 6c-.2 8 .3 18 0 27.5l22.4.3c.3-10-.2-19 .1-28z"/><path d="M7.6 5.2c6.4-.5 18.4.3 24.8-.3"/><path d="M8.5 5.3c-.2 7 .2 17.5-.1 28.3l23.2.3c.3-10.2-.2-18.4.1-28.6"/>
+      <button class="target no" id="bNo" type="button" aria-label="Back to the wardrobe"><span class="arr" aria-hidden="true">↑</span><svg viewBox="0 0 40 40" aria-hidden="true"><path class="inside" d="M9 6c-.2 8 .3 18 0 27.5l22.4.3c.3-10-.2-19 .1-28z"/><path d="M7.6 5.2c6.4-.5 18.4.3 24.8-.3"/><path d="M8.5 5.3c-.2 7 .2 17.5-.1 28.3l23.2.3c.3-10.2-.2-18.4.1-28.6"/>
 <g class="door l"><path d="M9 5.7l10.8-.2.1 27.9-11 .1c.2-9.5-.1-18.4.1-27.8z"/><path d="M17.4 17.4c.1 1.4 0 2.7.2 4.1"/></g><g class="door r"><path d="M20.1 5.5l11.2-.1c-.2 9.4.2 18.6-.1 28.1l-11-.1c.1-9.4-.2-18.5-.1-27.9z"/><path d="M22.6 17.3c0 1.4.1 2.8-.1 4.1"/></g><path d="M11 33.9c-.1.9-.3 1.8-.4 2.6M29 34c.2.8.3 1.7.5 2.5"/></svg><span class="lbl">Back to the wardrobe</span></button>
-      <button class="target yes" id="bYes" type="button" aria-label="Let's go. Wear it today"><span class="arr">→</span><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="glow" cx="18.8" cy="13.6" r="6.5"/><path d="M3 34.5c9-.4 23 .4 34-.2"/><path d="M5 37.4c9-.3 19 .2 30-.2" opacity=".5"/>
+      <button class="target yes" id="bYes" type="button" aria-label="Let's go. Wear it today"><span class="arr" aria-hidden="true">↓</span><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="glow" cx="18.8" cy="13.6" r="6.5"/><path d="M3 34.5c9-.4 23 .4 34-.2"/><path d="M5 37.4c9-.3 19 .2 30-.2" opacity=".5"/>
 <path d="M12 34.3c.3-8.3-.2-18.3.2-26.1"/><path d="M12.2 8.2c1.8-1.3 4.8-1.2 6.4.4"/><path class="lamp" d="M17 8.6l3.4.1-1 2.3-1.5-.1z"/>
 <path d="M30 34.2c.1-2 0-4 .1-6"/><path d="M30.1 22c2 .1 3.6 1.7 3.5 3.7-.1 2-1.8 3.4-3.7 3.3-2-.1-3.5-1.7-3.4-3.7.1-1.9 1.7-3.4 3.6-3.3z"/></svg><span class="lbl">Let's go!</span></button>
     </div>
-    <p class="muted hint">Drag the outfit to the wardrobe or out the door</p>
+    <p class="muted hint">Drag the outfit up to the wardrobe or down to Let's go!</p>
   </div>
   <div class="need-card" id="needCard" hidden>
     <h2>Add a few more clothes</h2>
@@ -1023,7 +1023,7 @@ const layout = o => {
   const parts = ORDER.filter(k => o[k]);
   const names = ['outer', 'top', 'dress', 'bottom', 'shoes', 'bag', 'extra'].filter(k => o[k]).map(k => o[k].name);
   return `<div class="body${hat ? ' with-hat' : ''}" role="img" aria-label="${esc(names.join(', '))}">` +
-    parts.map(k => `<img class="p-${k}${k === 'extra' && hat ? ' hat' : ''}" data-id="${esc(o[k].id)}" style="--s:${+o[k].scale || 1};translate:${+o[k].dx || 0}% ${+o[k].dy || 0}%" src="${esc(o[k].photo)}" alt="">`).join('') +
+    parts.map(k => `<img class="p-${k}${k === 'extra' && hat ? ' hat' : ''}" data-id="${esc(o[k].id)}" style="--s:${+o[k].scale || 1};translate:${+o[k].dx || 0}% ${+o[k].dy || 0}%;rotate:${+o[k].rot || 0}deg" src="${esc(o[k].photo)}" alt="">`).join('') +
     `</div>`;
 };
 const wornLine = o => ['outer', 'top', 'dress', 'bottom', 'shoes', 'bag', 'extra'].filter(k => o[k]).map(k => o[k].name).join(', ');
@@ -1068,8 +1068,7 @@ function bindSwipe(card) {
   };
   const tiles = { no:$('#bNo'), yes:$('#bYes') };
   const hit = (x, y, dx) => {
-    for (const k of ['no', 'yes']) { const r = tiles[k].getBoundingClientRect(); if (x >= r.left - 24 && x <= r.right + 24 && y >= r.top - 80 && y <= r.bottom + 80) return k; }
-    if (dx < -110) return 'no'; if (dx > 110) return 'yes';
+    for (const k of ['no', 'yes']) { const r = tiles[k].getBoundingClientRect(); if (x >= r.left - 60 && x <= r.right + 60 && y >= r.top - 36 && y <= r.bottom + 36) return k; }
     return null;
   };
   // pinch: two fingers make the outfit bigger or smaller
@@ -1085,7 +1084,8 @@ function bindSwipe(card) {
       try { card.setPointerCapture(e.pointerId); } catch (_) {}
       card.classList.remove('settle'); waitAllUp = true; if (moving) { moving = null; persist(); }
       const sel = card.querySelector('.body img.sel'), it = sel && S.items.find(i => i.id === sel.dataset.id);
-      pinch = { d:gap() || 1, z:S.zoom || 1, img:sel, it, s:(it && +it.scale) || 1 }; return;
+      const [p1, p2] = [...pts.values()];
+      pinch = { d:gap() || 1, z:S.zoom || 1, img:sel, it, s:(it && +it.scale) || 1, a:Math.atan2(p2.y - p1.y, p2.x - p1.x), r:(it && +it.rot) || 0 }; return;
     }
     if (pts.size > 2 || waitAllUp) return;
   });
@@ -1093,7 +1093,12 @@ function bindSwipe(card) {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
     if (pinch && pts.size === 2) {
-      if (pinch.it) { const v = Math.round(Math.max(.5, Math.min(1.8, pinch.s * gap() / pinch.d)) * 100) / 100; pinch.it.scale = v; pinch.img.style.setProperty('--s', v); }
+      if (pinch.it) {
+        const v = Math.round(Math.max(.5, Math.min(1.8, pinch.s * gap() / pinch.d)) * 100) / 100; pinch.it.scale = v; pinch.img.style.setProperty('--s', v);
+        const [p1, p2] = [...pts.values()]; let r = pinch.r + (Math.atan2(p2.y - p1.y, p2.x - p1.x) - pinch.a) * 180 / Math.PI;
+        r = ((r + 540) % 360) - 180; if (Math.abs(r) < 4) r = 0; // snaps straight when close
+        pinch.it.rot = Math.round(r); pinch.img.style.rotate = pinch.it.rot + 'deg';
+      }
       else setZoom(pinch.z * gap() / pinch.d);
     }
   });
@@ -1108,7 +1113,7 @@ function bindSwipe(card) {
   // double tap puts it back to normal size
   card.addEventListener('dblclick', () => {
     const sel = card.querySelector('.body img.sel'), it = sel && S.items.find(i => i.id === sel.dataset.id);
-    if (it) { it.scale = 1; it.dx = it.dy = 0; sel.style.setProperty('--s', 1); sel.style.translate = '0% 0%'; persist(); return; }
+    if (it) { it.scale = 1; it.dx = it.dy = it.rot = 0; sel.style.setProperty('--s', 1); sel.style.translate = '0% 0%'; sel.style.rotate = '0deg'; persist(); return; }
     card.classList.add('settle'); setZoom(1); persist();
   });
   // which piece of clothing is under the finger: the one on top wins
@@ -1119,7 +1124,7 @@ function bindSwipe(card) {
     if (!img || img === was) return;
     img.classList.add('sel');
     const it = S.items.find(i => i.id === img.dataset.id);
-    toast(`Drag to move ${it ? 'the ' + it.name.toLowerCase() : 'this item'}, pinch to resize. Tap it again when you're done`);
+    toast(`Drag to move ${it ? 'the ' + it.name.toLowerCase() : 'this item'}, pinch to resize or turn. Tap it again when you're done`);
   };
   let moving = null;
   card.addEventListener('pointerdown', e => {
@@ -1128,9 +1133,9 @@ function bindSwipe(card) {
     if (sel && pieceAt(e.clientX, e.clientY) === sel) {
       const it = S.items.find(i => i.id === sel.dataset.id), zf = body.getBoundingClientRect().width / body.offsetWidth;
       moving = { x:e.clientX, y:e.clientY, t:performance.now(), img:sel, it, dx:(it && +it.dx) || 0, dy:(it && +it.dy) || 0, w:sel.offsetWidth * zf, h:sel.offsetHeight * zf };
-      card.setPointerCapture(e.pointerId); return;
+      try { card.setPointerCapture(e.pointerId); } catch (_) {} return;
     }
-    start = { x:e.clientX, y:e.clientY, t:performance.now() }; lastX = e.clientX; lastT = performance.now(); card.setPointerCapture(e.pointerId);
+    start = { x:e.clientX, y:e.clientY, t:performance.now() }; lastX = e.clientX; lastT = performance.now(); try { card.setPointerCapture(e.pointerId); } catch (_) {}
     card.classList.add('held'); card.style.transition = 'transform 160ms var(--ease-out)'; card.style.transform = 'scale(.97)';
   });
   card.addEventListener('pointermove', e => {
@@ -1149,9 +1154,9 @@ function bindSwipe(card) {
     const sc = over ? .4 : Math.max(.6, .97 - Math.hypot(dx, dy) / 700);
     card.style.transition = over ? 'transform 160ms var(--ease-out)' : 'none';
     // over a target, the outfit parks beside it, shrunk, so the icon stays clear
-    const lim = card.parentElement.clientWidth / 2 - 120;
-    const px = over ? (over === 'yes' ? lim : -lim) : dx, py = over ? 0 : dy;
-    card.style.transform = `translate(${px}px, ${py}px) rotate(${px / 30}deg) scale(${sc})`;
+    const lim = card.parentElement.clientHeight / 2 - 40;
+    const px = over ? card.parentElement.clientWidth * .1 : dx, py = over ? (over === 'yes' ? lim : -lim) : dy;
+    card.style.transform = `translate(${px}px, ${py}px) scale(${sc})`;
   });
   const end = e => {
     if (moving) {
@@ -1193,7 +1198,7 @@ function decide(yes) {
 }
 $('#bYes').addEventListener('click', () => decide(true));
 $('#bNo').addEventListener('click', () => decide(false));
-document.addEventListener('keydown', e => { if (S.view !== 'today' || !$('#cam').hidden || !$('#onb').hidden || e.target.matches('input,select')) return; if (e.key === 'ArrowRight') decide(true); if (e.key === 'ArrowLeft') decide(false); });
+document.addEventListener('keydown', e => { if (S.view !== 'today' || !$('#cam').hidden || !$('#onb').hidden || e.target.matches('input,select')) return; if (e.key === 'ArrowDown') decide(true); if (e.key === 'ArrowUp') decide(false); });
 
 /* ---------- cut-out ---------- */
 // Engine 1: IMG.LY background removal (AGPL), loaded on demand from a CDN. Runs on the phone.
@@ -1625,7 +1630,7 @@ $('#eDelete').addEventListener('click', () => {
 });
 function renderFits() {
   const el = $('#fits');
-  if (!S.fits.length) { el.innerHTML = '<p class="empty">Drag an outfit out the door and it will appear here.</p>'; return; }
+  if (!S.fits.length) { el.innerHTML = '<p class="empty">Drag an outfit down to Let\'s go! and it will appear here.</p>'; return; }
   el.innerHTML = S.fits.map(f => { const fl = Number.isFinite(f.f) ? f.f : f.t, b = BAND[f.b] ? f.b : band(fl);
     return `<div class="tile fit">${layout(f.snap)}<div class="fit-meta">${tagHTML(fl, b, true)}<span>${BAND[b]} · ${new Date(f.date).toLocaleDateString('en-GB', { day:'numeric', month:'short' })}</span></div><button class="btn x" type="button" data-fit="${esc(f.id)}" aria-label="Remove outfit"><svg class="ico"><use href="#i-trash"/></svg></button></div>`; }).join('');
 }
