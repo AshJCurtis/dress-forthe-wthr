@@ -1023,7 +1023,7 @@ const layout = o => {
   const parts = ORDER.filter(k => o[k]);
   const names = ['outer', 'top', 'dress', 'bottom', 'shoes', 'bag', 'extra'].filter(k => o[k]).map(k => o[k].name);
   return `<div class="body${hat ? ' with-hat' : ''}" role="img" aria-label="${esc(names.join(', '))}">` +
-    parts.map(k => `<img class="p-${k}${k === 'extra' && hat ? ' hat' : ''}" data-id="${esc(o[k].id)}" style="--s:${+o[k].scale || 1}" src="${esc(o[k].photo)}" alt="">`).join('') +
+    parts.map(k => `<img class="p-${k}${k === 'extra' && hat ? ' hat' : ''}" data-id="${esc(o[k].id)}" style="--s:${+o[k].scale || 1};translate:${+o[k].dx || 0}% ${+o[k].dy || 0}%" src="${esc(o[k].photo)}" alt="">`).join('') +
     `</div>`;
 };
 const wornLine = o => ['outer', 'top', 'dress', 'bottom', 'shoes', 'bag', 'extra'].filter(k => o[k]).map(k => o[k].name).join(', ');
@@ -1083,7 +1083,7 @@ function bindSwipe(card) {
       if (start) { start = null; card.classList.remove('held'); if (over) { tiles[over].classList.remove('over'); over = null; }
         card.style.transition = 'transform 200ms var(--ease-out)'; card.style.transform = ''; }
       try { card.setPointerCapture(e.pointerId); } catch (_) {}
-      card.classList.remove('settle'); waitAllUp = true;
+      card.classList.remove('settle'); waitAllUp = true; if (moving) { moving = null; persist(); }
       const sel = card.querySelector('.body img.sel'), it = sel && S.items.find(i => i.id === sel.dataset.id);
       pinch = { d:gap() || 1, z:S.zoom || 1, img:sel, it, s:(it && +it.scale) || 1 }; return;
     }
@@ -1108,7 +1108,7 @@ function bindSwipe(card) {
   // double tap puts it back to normal size
   card.addEventListener('dblclick', () => {
     const sel = card.querySelector('.body img.sel'), it = sel && S.items.find(i => i.id === sel.dataset.id);
-    if (it) { it.scale = 1; sel.style.setProperty('--s', 1); persist(); return; }
+    if (it) { it.scale = 1; it.dx = it.dy = 0; sel.style.setProperty('--s', 1); sel.style.translate = '0% 0%'; persist(); return; }
     card.classList.add('settle'); setZoom(1); persist();
   });
   // which piece of clothing is under the finger: the one on top wins
@@ -1119,14 +1119,27 @@ function bindSwipe(card) {
     if (!img || img === was) return;
     img.classList.add('sel');
     const it = S.items.find(i => i.id === img.dataset.id);
-    toast(`Pinch to resize ${it ? 'the ' + it.name.toLowerCase() : 'this item'}. Tap it again when you're done`);
+    toast(`Drag to move ${it ? 'the ' + it.name.toLowerCase() : 'this item'}, pinch to resize. Tap it again when you're done`);
   };
+  let moving = null;
   card.addEventListener('pointerdown', e => {
     if (busy || pinch || waitAllUp) return;
+    const sel = card.querySelector('.body img.sel');
+    if (sel && pieceAt(e.clientX, e.clientY) === sel) {
+      const it = S.items.find(i => i.id === sel.dataset.id), zf = body.getBoundingClientRect().width / body.offsetWidth;
+      moving = { x:e.clientX, y:e.clientY, t:performance.now(), img:sel, it, dx:(it && +it.dx) || 0, dy:(it && +it.dy) || 0, w:sel.offsetWidth * zf, h:sel.offsetHeight * zf };
+      card.setPointerCapture(e.pointerId); return;
+    }
     start = { x:e.clientX, y:e.clientY, t:performance.now() }; lastX = e.clientX; lastT = performance.now(); card.setPointerCapture(e.pointerId);
     card.classList.add('held'); card.style.transition = 'transform 160ms var(--ease-out)'; card.style.transform = 'scale(.97)';
   });
   card.addEventListener('pointermove', e => {
+    if (moving && !pinch && pts.size < 2) {
+      const dx = Math.max(-60, Math.min(60, moving.dx + (e.clientX - moving.x) / moving.w * 100)), dy = Math.max(-60, Math.min(60, moving.dy + (e.clientY - moving.y) / moving.h * 100));
+      moving.img.style.translate = `${dx.toFixed(1)}% ${dy.toFixed(1)}%`;
+      if (moving.it) { moving.it.dx = Math.round(dx * 10) / 10; moving.it.dy = Math.round(dy * 10) / 10; }
+      return;
+    }
     if (!start || pinch) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     nudge(e);
@@ -1141,6 +1154,12 @@ function bindSwipe(card) {
     card.style.transform = `translate(${px}px, ${py}px) rotate(${px / 30}deg) scale(${sc})`;
   });
   const end = e => {
+    if (moving) {
+      const m = moving; moving = null;
+      const tap = e && e.type === 'pointerup' && Math.hypot(e.clientX - m.x, e.clientY - m.y) < 8 && performance.now() - m.t < 350;
+      if (tap) select(m.img); else persist();
+      return;
+    }
     if (!start) return;
     const tap = e && e.type === 'pointerup' && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8 && performance.now() - start.t < 350;
     start = null; card.classList.remove('held');
